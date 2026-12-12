@@ -93,7 +93,7 @@ const PERSONAS: readonly PersonaProfile[] = [
   },
 ];
 
-const AUTO_SWITCH_INTERVAL_MS = 4000;
+const AUTO_SWITCH_INTERVAL_MS = 5000;
 
 function PersonaAvatar({ id }: { id: PersonaId }) {
   if (id === "woman") {
