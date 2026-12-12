@@ -94,7 +94,7 @@ export function HeroSection() {
                 </div>
 
                 <p className="text-sm sm:text-base font-bold text-foreground/75">
-                  Vetted humans, not guesswork — shifting every connection from
+                  Vetted humans, no guesswork — shifting every connection from
                 </p>
 
                 <div className="flex flex-wrap items-center gap-2.5 text-base sm:text-xl font-extrabold tracking-tight">
