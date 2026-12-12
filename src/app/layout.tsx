@@ -16,8 +16,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Vett | The Only Trustkeeping App",
-  description: "Trust is not Bought, Its Earned. Build meaningful relationships you can trust.",
+  title: "Vett | Closed Beta — The Trust Layer for Social, Dating & Real-World Utility",
+  description:
+    "AI-powered safe social network built on real-world communities. Apply for Closed Beta access to Vett — where trust is not bought, it's earned.",
 };
 
 export default function RootLayout({

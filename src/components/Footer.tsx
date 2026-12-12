@@ -12,8 +12,9 @@ export function Footer() {
             Trust is not Bought, Its Earned
           </p>
         </div>
-        <nav className="flex gap-x-8 text-sm leading-6 text-foreground/80 font-medium">
-          <Link href="/#manifesto" className="hover:text-primary transition-colors">Manifesto</Link>
+        <nav className="flex flex-wrap justify-center gap-x-8 gap-y-2 text-sm leading-6 text-foreground/80 font-medium">
+          <Link href="/#apply" className="hover:text-primary transition-colors">Closed Beta</Link>
+          <Link href="/manifesto" className="hover:text-primary transition-colors">Manifesto</Link>
           <Link href="/contact" className="hover:text-primary transition-colors">Contact Us</Link>
           <Link href="/privacy" className="hover:text-primary transition-colors">Privacy Policy</Link>
           <Link href="/terms" className="hover:text-primary transition-colors">Terms of Service</Link>
