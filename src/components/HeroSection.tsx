@@ -41,7 +41,7 @@ export function HeroSection() {
       </div>
 
       <div className="mx-auto max-w-7xl">
-        {/* Top Announcement Pills */}
+        {/* Top Announcement Pill */}
         <div className="flex flex-wrap items-center gap-2.5 mb-8">
           <span className="inline-flex items-center gap-2 rounded-full bg-primary px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wider text-primary-foreground shadow-sm">
             <span className="relative flex h-2 w-2">
@@ -49,9 +49,6 @@ export function HeroSection() {
               <span className="relative inline-flex rounded-full h-2 w-2 bg-trust-bright" />
             </span>
             Closed Beta • Invite-Only
-          </span>
-          <span className="inline-flex items-center rounded-full bg-surface border border-primary/15 px-3.5 py-1.5 text-xs font-bold text-primary">
-            Tier-1 &amp; Tier-2 Cities → Global
           </span>
         </div>
 
