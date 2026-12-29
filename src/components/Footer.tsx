@@ -51,8 +51,8 @@ export function Footer() {
             </svg>
           </a>
         </div>
-        <p className="text-xs leading-5 text-foreground/40 mt-8">
-          &copy; {new Date().getFullYear()} Vett. All rights reserved.
+        <p className="text-xs leading-5 text-foreground/40 mt-8 text-center">
+          &copy; 2026 Vettike Technolgies Private Limited. All rights reserved.
         </p>
       </div>
     </footer>
