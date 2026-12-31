@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Mail, ShieldCheck, Sparkles } from "lucide-react";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 const interestOptions = [
   "Real Dating",
@@ -24,6 +25,8 @@ export function WaitlistSection() {
   const [note, setNote] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
 
   function toggleInterest(interest: string) {
     setSelectedInterests((prev) =>
@@ -43,6 +46,12 @@ export function WaitlistSection() {
       return;
     }
 
+    if (!turnstileToken) {
+      setStatus("error");
+      setErrorMessage("Please complete the human verification check.");
+      return;
+    }
+
     const interestPrefix =
       selectedInterests.length > 0
         ? `[Closed Beta Application | Interests: ${selectedInterests.join(", ")}] `
@@ -52,7 +61,7 @@ export function WaitlistSection() {
     setStatus("loading");
 
     try {
-      const response = await fetch("/api/contact", {
+      const response = await fetch("/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -60,21 +69,27 @@ export function WaitlistSection() {
           email: email.trim(),
           gender,
           message: composedMessage,
+          turnstileToken,
         }),
       });
 
       if (response.ok) {
         setStatus("success");
+        setTurnstileToken("");
       } else {
         const data = await response.json().catch(() => null);
         setStatus("error");
         setErrorMessage(
           data?.error || "Unable to submit your application. Please try again."
         );
+        setTurnstileToken("");
+        setTurnstileResetSignal((prev) => prev + 1);
       }
     } catch {
       setStatus("error");
       setErrorMessage("Network error while submitting. Please try again.");
+      setTurnstileToken("");
+      setTurnstileResetSignal((prev) => prev + 1);
     }
   }
 
@@ -85,6 +100,8 @@ export function WaitlistSection() {
     setSelectedInterests([]);
     setNote("");
     setErrorMessage("");
+    setTurnstileToken("");
+    setTurnstileResetSignal((prev) => prev + 1);
     setStatus("idle");
   }
 
@@ -279,6 +296,17 @@ export function WaitlistSection() {
                   />
                 </div>
 
+                <TurnstileWidget
+                  onVerify={(token) => {
+                    setTurnstileToken(token);
+                    setErrorMessage("");
+                    setStatus((prev) => (prev === "error" ? "idle" : prev));
+                  }}
+                  onExpire={() => setTurnstileToken("")}
+                  onError={() => setTurnstileToken("")}
+                  resetSignal={turnstileResetSignal}
+                />
+
                 {status === "error" && (
                   <p className="rounded-xl border border-red-500/20 bg-red-500/10 px-3.5 py-2.5 text-sm font-medium text-red-600 dark:text-red-400">
                     {errorMessage}
@@ -287,7 +315,7 @@ export function WaitlistSection() {
 
                 <button
                   type="submit"
-                  disabled={status === "loading"}
+                  disabled={status === "loading" || !turnstileToken}
                   className="w-full rounded-full bg-primary px-6 py-3.5 text-sm sm:text-base font-bold text-primary-foreground shadow-md hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
                   {status === "loading" ? "Submitting application..." : "Apply for Closed Beta"}

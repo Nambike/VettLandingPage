@@ -30,7 +30,8 @@ This is the heart of your application. Next.js uses file-system-based routing. E
 
 ### `src/app/api/`
 This folder is used for Serverless Backend APIs via Next.js Route Handlers. 
-- `src/app/api/contact/route.ts`: This creates the backend endpoint `POST /api/contact` which handles the AWS SES mailing logic via `src/lib/email.ts`. The code here runs entirely on the server, safely keeping your credentials hidden from the browser.
+- `src/app/api/contact/route.ts`: Creates `POST /api/contact`, which sends Contact Us submissions internally to `hello@joinvett.com` (from `notifications@joinvett.com`) via `src/lib/email.ts`.
+- `src/app/api/waitlist/route.ts`: Creates `POST /api/waitlist`, which saves Closed Beta applications to Supabase and sends the verification email via AWS SES (`src/lib/email.ts`).
 
 ### `src/components/`
 Used for discrete, reusable UI building blocks. These are separated from the `app/` folder so they don't accidentally become publicly accessible URLs.

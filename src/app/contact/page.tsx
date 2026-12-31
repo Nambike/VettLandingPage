@@ -2,13 +2,25 @@
 
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 import { useState } from "react";
 
 export default function ContactPage() {
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setErrorMessage("");
+
+    if (!turnstileToken) {
+      setStatus("error");
+      setErrorMessage("Please complete the human verification check.");
+      return;
+    }
+
     setStatus("loading");
 
     const formData = new FormData(e.currentTarget);
@@ -17,6 +29,7 @@ export default function ContactPage() {
       email: formData.get("email"),
       gender: formData.get("gender"),
       message: formData.get("message"),
+      turnstileToken,
     };
 
     try {
@@ -28,11 +41,21 @@ export default function ContactPage() {
 
       if (response.ok) {
         setStatus("success");
+        setTurnstileToken("");
       } else {
+        const result = await response.json().catch(() => null);
         setStatus("error");
+        setErrorMessage(
+          result?.error || "There was an error sending your message. Please try again."
+        );
+        setTurnstileToken("");
+        setTurnstileResetSignal((prev) => prev + 1);
       }
     } catch {
       setStatus("error");
+      setErrorMessage("There was an error sending your message. Please try again.");
+      setTurnstileToken("");
+      setTurnstileResetSignal((prev) => prev + 1);
     }
   }
 
@@ -132,15 +155,26 @@ export default function ContactPage() {
                   </div>
                 </div>
 
+                <TurnstileWidget
+                  onVerify={(token) => {
+                    setTurnstileToken(token);
+                    setErrorMessage("");
+                    setStatus((prev) => (prev === "error" ? "idle" : prev));
+                  }}
+                  onExpire={() => setTurnstileToken("")}
+                  onError={() => setTurnstileToken("")}
+                  resetSignal={turnstileResetSignal}
+                />
+
                 {status === "error" && (
                   <p className="text-sm text-red-600 dark:text-red-400">
-                    There was an error sending your message. Please try again.
+                    {errorMessage}
                   </p>
                 )}
 
                 <button
                   type="submit"
-                  disabled={status === "loading"}
+                  disabled={status === "loading" || !turnstileToken}
                   className="w-full rounded-md bg-primary px-3.5 py-2.5 text-center text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
                   {status === "loading" ? "Sending..." : "Send Message"}
