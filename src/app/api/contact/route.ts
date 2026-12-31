@@ -1,14 +1,12 @@
 import { NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import { createClient } from "@supabase/supabase-js";
-import { Resend } from "resend";
+import { sendEmail, escapeHtml } from "@/lib/email";
 
 const supabase = createClient(
   process.env.SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_KEY!
 );
-
-const resend = new Resend(process.env.RESEND_API_KEY!);
 
 export async function POST(req: Request) {
   try {
@@ -43,9 +41,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: upsertError.message }, { status: 500 });
     }
 
-    // Send verification email to the user (matching submit/route.ts)
-    const { data, error } = await resend.emails.send({
-      from: "hello@joinvett.com",
+    const safeName = escapeHtml(String(name || "there"));
+    const verifyUrl = `${process.env.NEXT_PUBLIC_SITE_URL}/api/verify?token=${encodeURIComponent(token)}`;
+
+    // Send verification email to the user via AWS SES
+    await sendEmail({
       to: email,
       subject: "Vett: Validating your connection to the Circle of Trust",
       html: `
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
 
              <!-- Main Content -->
              <div style="background-color: #1a1a1a; border-radius: 12px; padding: 40px; border: 1px solid #374151;">
-                <h2 style="color: #ffffff; font-size: 24px; font-weight: 600; margin: 0 0 20px 0; text-align: center;">Welcome to the Anchor of Truth, ${name || "there"}!</h2>
+                <h2 style="color: #ffffff; font-size: 24px; font-weight: 600; margin: 0 0 20px 0; text-align: center;">Welcome to the Anchor of Truth, ${safeName}!</h2>
                
                <p style="color: #d1d5db; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
                  In a world where truth is easily obscured, Vett is the anchor. Whether you are looking for a <strong>Friend, or a SoulMate, or forming personal bonds, or building professional connections or hosting exclusive events</strong>, Vett provides the registry where identity is absolute.
@@ -80,7 +80,7 @@ export async function POST(req: Request) {
 
                <!-- CTA Button -->
                <div style="text-align: center; margin: 30px 0;">
-                 <a href="${process.env.NEXT_PUBLIC_SITE_URL}/api/verify?token=${token}" 
+                 <a href="${verifyUrl}" 
                     style="display: inline-block; background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; text-decoration: none; padding: 16px 32px; border-radius: 8px; font-weight: 600; font-size: 16px; transition: all 0.2s ease;">
                    Validate My Identity
                  </a>
@@ -88,8 +88,8 @@ export async function POST(req: Request) {
 
                <p style="color: #9ca3af; font-size: 14px; line-height: 1.5; margin: 30px 0 0 0;">
                  Trust is not Bought. It's Earned.<br>
-                 <a href="${process.env.NEXT_PUBLIC_SITE_URL}/api/verify?token=${token}" style="color: #3b82f6; word-break: break-all;">
-                   ${process.env.NEXT_PUBLIC_SITE_URL}/api/verify?token=${token}
+                 <a href="${verifyUrl}" style="color: #3b82f6; word-break: break-all;">
+                   ${verifyUrl}
                  </a>
                </p>
              </div>
@@ -107,19 +107,13 @@ export async function POST(req: Request) {
          </body>
          </html>
        `,
+      text: `Welcome to Vett, ${name || "there"}!\n\nTo complete your entry into the network, please verify your email address:\n${verifyUrl}\n\nTrust is not Bought. It's Earned.`,
     });
 
-    if (error) {
-      console.error("Resend API error:", error);
-      return NextResponse.json({ error }, { status: 400 });
-    }
-
     return NextResponse.json({ success: true, message: "Verification email sent" }, { status: 200 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Internal API error:", error);
-    return NextResponse.json(
-      { error: error?.message || "Internal server error" },
-      { status: 500 }
-    );
+    const message = error instanceof Error ? error.message : "Internal server error";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

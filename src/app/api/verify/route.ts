@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { Resend } from "resend";
-
-const resend = new Resend(process.env.RESEND_API_KEY!);
+// import { sendEmail, escapeHtml } from "@/lib/email";
 
 const supabase = createClient(
   process.env.SUPABASE_URL!,
@@ -123,7 +121,7 @@ export async function GET(req: Request) {
   // // Notify the team about the verified submission
   // try {
   //   const { name, email, gender, message } = data;
-  //   await resend.emails.send({
+  //   await sendEmail({
   //     from: "notifications@joinvett.com", // Use a verified domain
   //     to: "hello@joinvett.com",
   //     replyTo: email,
@@ -133,11 +131,11 @@ export async function GET(req: Request) {
   //         <h2>Circle of Trust: New Member Validated</h2>
   //         <p>A user has just validated their identity and earned their place in the Vett registry.</p>
   //         <hr/>
-  //         <p><strong>Name:</strong> ${name}</p>
-  //         <p><strong>Email:</strong> ${email}</p>
-  //         <p><strong>Gender:</strong> ${gender}</p>
+  //         <p><strong>Name:</strong> ${escapeHtml(String(name ?? ""))}</p>
+  //         <p><strong>Email:</strong> ${escapeHtml(String(email ?? ""))}</p>
+  //         <p><strong>Gender:</strong> ${escapeHtml(String(gender ?? ""))}</p>
   //         <p><strong>Message:</strong></p>
-  //         <p>${message ? message.replace(/\n/g, "<br/>") : "No message provided"}</p>
+  //         <p>${message ? escapeHtml(String(message)).replace(/\n/g, "<br/>") : "No message provided"}</p>
   //         <hr/>
   //         <p><em>Transparency is the baseline. Trust is the currency.</em></p>
   //       </div>
