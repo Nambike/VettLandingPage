@@ -112,7 +112,13 @@ export async function POST(req: Request) {
                  </a>
                </div>
 
-               <p style="color: #9ca3af; font-size: 14px; line-height: 1.5; margin: 30px 0 0 0;">
+               <div style="background-color: #111827; border-radius: 8px; padding: 16px 20px; border: 1px solid #374151; margin: 28px 0 0 0;">
+                 <p style="color: #d1d5db; font-size: 14px; line-height: 1.6; margin: 0;">
+                   <strong style="color: #ffffff;">What happens next?</strong> Once your email is verified, we’ll send you the <strong>app download link along with your personal invite code</strong> in the coming days as we open new spots.
+                 </p>
+               </div>
+
+               <p style="color: #9ca3af; font-size: 14px; line-height: 1.5; margin: 24px 0 0 0;">
                  Trust is not Bought. It's Earned.<br>
                  <a href="${verifyUrl}" style="color: #3b82f6; word-break: break-all;">
                    ${verifyUrl}
@@ -133,7 +139,7 @@ export async function POST(req: Request) {
          </body>
          </html>
        `,
-      text: `Welcome to Vett, ${name || "there"}!\n\nTo complete your entry into the network, please verify your email address:\n${verifyUrl}\n\nTrust is not Bought. It's Earned.`,
+      text: `Welcome to Vett, ${name || "there"}!\n\nTo complete your entry into the network, please verify your email address:\n${verifyUrl}\n\nWhat happens next? Once your email is verified, we'll send you the app download link along with your personal invite code in the coming days as we open new spots.\n\nTrust is not Bought. It's Earned.`,
     });
 
     return NextResponse.json(
