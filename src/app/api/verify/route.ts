@@ -90,9 +90,18 @@ export async function GET(req: Request) {
   // Debug: Log the update attempt
   console.log('Updating record with ID:', data.id);
 
+  const now = new Date().toISOString();
+  const updates: { verified: boolean; updated_at: string; verified_at?: string } = {
+    verified: true,
+    updated_at: now,
+  };
+  if (!data.verified) {
+    updates.verified_at = now;
+  }
+
   const { error: updateError } = await supabase
     .from("submissions_verified")
-    .update({ verified: true })
+    .update(updates)
     .eq("id", data.id);
 
   if (updateError) {

@@ -24,6 +24,7 @@ export function WaitlistSection() {
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [alreadyVerified, setAlreadyVerified] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
@@ -52,12 +53,6 @@ export function WaitlistSection() {
       return;
     }
 
-    const interestPrefix =
-      selectedInterests.length > 0
-        ? `[Closed Beta Application | Interests: ${selectedInterests.join(", ")}] `
-        : "[Closed Beta Application] ";
-    const composedMessage = `${interestPrefix}${note.trim()}`;
-
     setStatus("loading");
 
     try {
@@ -66,14 +61,17 @@ export function WaitlistSection() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
-          email: email.trim(),
+          email: email.trim().toLowerCase(),
           gender,
-          message: composedMessage,
+          interests: selectedInterests,
+          message: note.trim(),
           turnstileToken,
         }),
       });
 
       if (response.ok) {
+        const data = await response.json().catch(() => null);
+        setAlreadyVerified(Boolean(data?.alreadyVerified));
         setStatus("success");
         setTurnstileToken("");
       } else {
@@ -99,6 +97,7 @@ export function WaitlistSection() {
     setGender("");
     setSelectedInterests([]);
     setNote("");
+    setAlreadyVerified(false);
     setErrorMessage("");
     setTurnstileToken("");
     setTurnstileResetSignal((prev) => prev + 1);
@@ -163,10 +162,20 @@ export function WaitlistSection() {
                 </div>
                 <div className="space-y-2">
                   <h3 className="text-2xl font-extrabold text-foreground">
-                    Check your inbox to verify your application
+                    {alreadyVerified
+                      ? "Your application has been updated"
+                      : "Check your inbox to verify your application"}
                   </h3>
                   <p className="text-sm sm:text-base text-foreground/70 max-w-md mx-auto">
-                    We sent a verification link to <span className="font-semibold text-foreground">{email}</span>. Click <span className="font-semibold text-primary">Validate My Identity</span> in that email to complete your Closed Beta application.
+                    {alreadyVerified ? (
+                      <>
+                        <span className="font-semibold text-foreground">{email}</span> is already verified, so we didn&apos;t send another verification email. Your latest details have been saved.
+                      </>
+                    ) : (
+                      <>
+                        We sent a verification link to <span className="font-semibold text-foreground">{email}</span>. Click <span className="font-semibold text-primary">Validate My Identity</span> in that email to complete your Closed Beta application.
+                      </>
+                    )}
                   </p>
                 </div>
                 <button

@@ -12,20 +12,46 @@ function getSupabase() {
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ALLOWED_GENDERS = new Set(["male", "female", "other"]);
+const ALLOWED_INTERESTS = new Set([
+  "Real Dating",
+  "City Circles & Forums",
+  "IRL Events",
+  "Flatmates & Classifieds",
+]);
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const name = typeof body?.name === "string" ? body.name.trim() : "";
-    const email = typeof body?.email === "string" ? body.email.trim() : "";
-    const gender = typeof body?.gender === "string" ? body.gender.trim() : "";
+    const email =
+      typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+    const gender =
+      typeof body?.gender === "string" ? body.gender.trim().toLowerCase() : "";
     const message = typeof body?.message === "string" ? body.message.trim() : "";
+    const interests = Array.isArray(body?.interests)
+      ? Array.from(
+          new Set(
+            body.interests
+              .filter((item: unknown): item is string => typeof item === "string")
+              .map((item: string) => item.trim())
+              .filter((item: string) => ALLOWED_INTERESTS.has(item))
+          )
+        )
+      : [];
     const turnstileToken =
       typeof body?.turnstileToken === "string" ? body.turnstileToken.trim() : "";
 
     if (!name || !email || !gender || !message) {
       return NextResponse.json(
         { error: "Missing required fields" },
+        { status: 400 }
+      );
+    }
+
+    if (!ALLOWED_GENDERS.has(gender)) {
+      return NextResponse.json(
+        { error: "Invalid gender value" },
         { status: 400 }
       );
     }
@@ -46,8 +72,49 @@ export async function POST(req: Request) {
       );
     }
 
-    const token = uuidv4();
     const supabase = getSupabase();
+    const now = new Date().toISOString();
+
+    const { data: existing, error: lookupError } = await supabase
+      .from("submissions_verified")
+      .select("verified")
+      .eq("email", email)
+      .maybeSingle();
+
+    if (lookupError) {
+      console.error("Supabase lookup error:", lookupError);
+      return NextResponse.json({ error: lookupError.message }, { status: 500 });
+    }
+
+    if (existing?.verified === true) {
+      const { error: updateError } = await supabase
+        .from("submissions_verified")
+        .update({
+          name,
+          gender,
+          interests,
+          message,
+          source: "closed_beta",
+          updated_at: now,
+        })
+        .eq("email", email);
+
+      if (updateError) {
+        console.error("Supabase update error:", updateError);
+        return NextResponse.json({ error: updateError.message }, { status: 500 });
+      }
+
+      return NextResponse.json(
+        {
+          success: true,
+          alreadyVerified: true,
+          message: "Your email is already verified. Your application has been updated.",
+        },
+        { status: 200 }
+      );
+    }
+
+    const token = uuidv4();
 
     const { error: upsertError } = await supabase
       .from("submissions_verified")
@@ -56,9 +123,11 @@ export async function POST(req: Request) {
           name,
           email,
           gender,
+          interests,
           message,
+          source: "closed_beta",
           token,
-          updated_at: new Date().toISOString(),
+          updated_at: now,
         },
         { onConflict: "email" }
       );
@@ -143,7 +212,7 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json(
-      { success: true, message: "Verification email sent" },
+      { success: true, alreadyVerified: false, message: "Verification email sent" },
       { status: 200 }
     );
   } catch (error: unknown) {
